@@ -23,7 +23,8 @@ final class MobRagdollQuadRenderer {
         float centerX = (bounds.minX() + bounds.maxX()) * 0.5F;
         float centerY = (bounds.minY() + bounds.maxY()) * 0.5F;
         float centerZ = (bounds.minZ() + bounds.maxZ()) * 0.5F;
-        VertexConsumer vertices = bufferSource.getBuffer(RenderType.entityCutoutNoCull(blockEntity.texture()));
+        VertexConsumer vertices = bufferSource.getBuffer(RenderType.entityCutoutNoCull(
+                VanillaEntityTexture.resolve(blockEntity.texture())));
 
         poseStack.pushPose();
         poseStack.translate(0.5F, 0.5F, 0.5F);

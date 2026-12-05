@@ -45,8 +45,11 @@ public final class MobRagdollClientExtractor {
             return;
         }
 
-        EntityModel<?> model = livingRenderer.getModel();
-        ResourceLocation texture = livingRenderer.getTextureLocation(livingEntity);
+        EntityModel<?> model = VanillaMobModelFactory.create(livingEntity, livingRenderer.getModel());
+        ResourceLocation texture;
+        try (ETFTextureBypass.Scope ignored = ETFTextureBypass.begin()) {
+            texture = livingRenderer.getTextureLocation(livingEntity);
+        }
 
         float bodyYaw = livingEntity.yBodyRot;
         float limbSwing = livingEntity.walkAnimation.position(0.0F);

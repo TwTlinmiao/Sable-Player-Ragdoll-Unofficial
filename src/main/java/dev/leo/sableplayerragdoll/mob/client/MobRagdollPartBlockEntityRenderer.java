@@ -92,6 +92,19 @@ public final class MobRagdollPartBlockEntityRenderer implements BlockEntityRende
             MultiBufferSource bufferSource,
             int packedLight
     ) {
+        try (ETFTextureBypass.Scope ignored = ETFTextureBypass.begin()) {
+            return renderReplayWithoutETF(blockEntity, partialTick, poseStack, bufferSource, packedLight);
+        }
+    }
+
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    private boolean renderReplayWithoutETF(
+            MobRagdollPartBlockEntity blockEntity,
+            float partialTick,
+            PoseStack poseStack,
+            MultiBufferSource bufferSource,
+            int packedLight
+    ) {
         ResourceLocation entityTypeId = blockEntity.entityType();
         if (entityTypeId == null || blockEntity.partName().isBlank() || blockEntity.quads().isEmpty()) {
             return false;
@@ -115,6 +128,7 @@ public final class MobRagdollPartBlockEntityRenderer implements BlockEntityRende
             return false;
         }
 
+        try (VanillaMobModelScope vanillaScope = VanillaMobModelScope.open(livingEntity, livingRenderer)) {
         EntityModel model = livingRenderer.getModel();
         List<NamedModelPart> modelParts = MobRagdollModelParts.collectNamedParts(model);
         Set<String> keepNames = new HashSet<>(blockEntity.keepPartNames());
@@ -160,7 +174,8 @@ public final class MobRagdollPartBlockEntityRenderer implements BlockEntityRende
             poseStack.mulPose(renderCorrectionModelSpace(blockEntity));
             poseStack.translate(-centerX / 16.0F, -centerY / 16.0F, -centerZ / 16.0F);
 
-            VertexConsumer vertices = bufferSource.getBuffer(RenderType.entityCutoutNoCull(blockEntity.texture()));
+            VertexConsumer vertices = bufferSource.getBuffer(RenderType.entityCutoutNoCull(
+                    VanillaEntityTexture.resolve(blockEntity.texture())));
             int overlay = LivingEntityRenderer.getOverlayCoords(livingEntity, whiteOverlayProgress(livingRenderer, livingEntity, partialTick));
             model.renderToBuffer(poseStack, vertices, packedLight, overlay);
             for (RenderLayer layer : layers(livingRenderer)) {
@@ -235,6 +250,7 @@ public final class MobRagdollPartBlockEntityRenderer implements BlockEntityRende
                 setLayerModelsYoung(layer, false);
             }
             if (wasInvisible) livingEntity.setInvisible(true);
+        }
         }
     }
 
@@ -340,7 +356,7 @@ public final class MobRagdollPartBlockEntityRenderer implements BlockEntityRende
     }
 
     @SuppressWarnings("unchecked")
-    private static List<RenderLayer<?, ?>> layers(LivingEntityRenderer<?, ?> renderer) {
+    static List<RenderLayer<?, ?>> layers(LivingEntityRenderer<?, ?> renderer) {
         try {
             return (List<RenderLayer<?, ?>>) LIVING_RENDERER_LAYERS.get(renderer);
         } catch (IllegalAccessException ignored) {
