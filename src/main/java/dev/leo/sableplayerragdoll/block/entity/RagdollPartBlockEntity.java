@@ -40,6 +40,7 @@ import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.player.PlayerModelPart;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -59,6 +60,7 @@ public final class RagdollPartBlockEntity extends BlockEntity implements BlockEn
    private String skinName = "Player";
    private String skinTextures = "";
    private String skinTexturesSignature = "";
+   private int modelPartMask = -1;
    private ItemStack mainHandItem = ItemStack.EMPTY;
    private ItemStack offHandItem = ItemStack.EMPTY;
    private ItemStack headItem = ItemStack.EMPTY;
@@ -81,6 +83,7 @@ public final class RagdollPartBlockEntity extends BlockEntity implements BlockEn
 
    public void configure(BodyPart bodyPart, GameProfile profile) {
       this.bodyPart = bodyPart;
+      this.modelPartMask = -1;
       this.skinUuid = profile.getId();
       this.skinName = profile.getName() == null || profile.getName().isBlank() ? "Player" : profile.getName();
       Property textures = profile.getProperties().get("textures").stream().findFirst().orElse(null);
@@ -98,7 +101,25 @@ public final class RagdollPartBlockEntity extends BlockEntity implements BlockEn
       this.chestItem = player.getItemBySlot(EquipmentSlot.CHEST).copy();
       this.legsItem = player.getItemBySlot(EquipmentSlot.LEGS).copy();
       this.feetItem = player.getItemBySlot(EquipmentSlot.FEET).copy();
+      int mask = 0;
+      for (PlayerModelPart part : PlayerModelPart.values()) {
+         if (player.isModelPartShown(part)) {
+            mask |= part.getMask();
+         }
+      }
+      this.modelPartMask = mask;
+      this.syncModelPartVisibility();
+   }
+
+   public boolean isModelPartShown(PlayerModelPart part) {
+      return this.modelPartMask < 0 || (this.modelPartMask & part.getMask()) != 0;
+   }
+
+   private void syncModelPartVisibility() {
       this.setChanged();
+      if (this.level != null) {
+         this.level.sendBlockUpdated(this.worldPosition, this.getBlockState(), this.getBlockState(), 3);
+      }
    }
 
    public BodyPart bodyPart() {
@@ -337,6 +358,9 @@ public final class RagdollPartBlockEntity extends BlockEntity implements BlockEn
       tag.putString("SkinName", this.skinName);
       tag.putString("SkinTextures", this.skinTextures);
       tag.putString("SkinTexturesSignature", this.skinTexturesSignature);
+      if (this.modelPartMask >= 0) {
+         tag.putInt("ModelPartMask", this.modelPartMask);
+      }
       saveItem(tag, registries, "MainHandItem", this.mainHandItem);
       saveItem(tag, registries, "OffHandItem", this.offHandItem);
       saveItem(tag, registries, "HeadItem", this.headItem);
@@ -361,6 +385,7 @@ public final class RagdollPartBlockEntity extends BlockEntity implements BlockEn
       this.skinName = tag.getString("SkinName").isBlank() ? "Player" : tag.getString("SkinName");
       this.skinTextures = tag.getString("SkinTextures");
       this.skinTexturesSignature = tag.getString("SkinTexturesSignature");
+      this.modelPartMask = tag.contains("ModelPartMask") ? tag.getInt("ModelPartMask") : -1;
       this.mainHandItem = loadItem(tag, registries, "MainHandItem");
       this.offHandItem = loadItem(tag, registries, "OffHandItem");
       this.headItem = loadItem(tag, registries, "HeadItem");

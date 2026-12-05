@@ -17,6 +17,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.model.geom.builders.CubeDeformation;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
@@ -29,6 +30,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.player.PlayerModelPart;
 import net.minecraft.client.renderer.entity.layers.ElytraLayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -56,14 +58,24 @@ public final class RagdollPartBlockEntityRenderer implements BlockEntityRenderer
    private ResourceLocation currentCapeTexture = null;
 
    public RagdollPartBlockEntityRenderer(BlockEntityRendererProvider.Context context) {
-      ModelPart defaultRoot = context.bakeLayer(ModelLayers.PLAYER);
-      ModelPart slimRoot = context.bakeLayer(ModelLayers.PLAYER_SLIM);
+      boolean customPlayerModelsLoaded = ModList.get().isLoaded("entity_model_features")
+            || ModList.get().isLoaded("entity_texture_features");
+      ModelPart defaultRoot = customPlayerModelsLoaded
+            ? bakeVanillaPlayerModel(false)
+            : context.bakeLayer(ModelLayers.PLAYER);
+      ModelPart slimRoot = customPlayerModelsLoaded
+            ? bakeVanillaPlayerModel(true)
+            : context.bakeLayer(ModelLayers.PLAYER_SLIM);
       this.defaultModel = new PlayerModel<>(defaultRoot, false);
       this.slimModel = new PlayerModel<>(slimRoot, true);
       this.defaultCloak = defaultRoot.getChild("cloak");
       this.slimCloak = slimRoot.getChild("cloak");
       this.model = this.defaultModel;
       this.elytraLayer = new RagdollElytraLayer(this, context.getModelSet());
+   }
+
+   private static ModelPart bakeVanillaPlayerModel(boolean slim) {
+      return PlayerModel.createMesh(CubeDeformation.NONE, slim).getRoot().bake(64, 64);
    }
 
    @Override
@@ -81,6 +93,7 @@ public final class RagdollPartBlockEntityRenderer implements BlockEntityRenderer
       this.currentTexture = skin.texture();
       this.currentCapeTexture = skin.capeTexture();
       this.showOnly(bodyPart);
+      this.applyPlayerModelPartVisibility(blockEntity);
       this.renderEntity(blockEntity); // keep renderEntity up-to-date for elytra/cape
       LivingEntity entity = this.getRenderEntity(blockEntity);
 
@@ -265,6 +278,15 @@ public final class RagdollPartBlockEntityRenderer implements BlockEntityRenderer
       }
    }
 
+   private void applyPlayerModelPartVisibility(RagdollPartBlockEntity blockEntity) {
+      this.model.hat.visible &= blockEntity.isModelPartShown(PlayerModelPart.HAT);
+      this.model.jacket.visible &= blockEntity.isModelPartShown(PlayerModelPart.JACKET);
+      this.model.leftSleeve.visible &= blockEntity.isModelPartShown(PlayerModelPart.LEFT_SLEEVE);
+      this.model.rightSleeve.visible &= blockEntity.isModelPartShown(PlayerModelPart.RIGHT_SLEEVE);
+      this.model.leftPants.visible &= blockEntity.isModelPartShown(PlayerModelPart.LEFT_PANTS_LEG);
+      this.model.rightPants.visible &= blockEntity.isModelPartShown(PlayerModelPart.RIGHT_PANTS_LEG);
+   }
+
    private void centerVisiblePart(BodyPart bodyPart, PoseStack poseStack) {
       ModelPart part = this.visiblePart(bodyPart);
       poseStack.translate(-part.x / 16.0F, -part.y / 16.0F, -part.z / 16.0F);
@@ -314,6 +336,7 @@ public final class RagdollPartBlockEntityRenderer implements BlockEntityRenderer
 
    private void renderCape(RagdollPartBlockEntity blockEntity, LivingEntity entity, PoseStack poseStack, MultiBufferSource buffer, int packedLight) {
       if (this.currentCapeTexture == null) return;
+      if (!blockEntity.isModelPartShown(PlayerModelPart.CAPE)) return;
       if (blockEntity.itemBySlot(EquipmentSlot.CHEST).is(Items.ELYTRA)) return;
       if (entity instanceof net.minecraft.client.player.AbstractClientPlayer acp && !acp.isModelPartShown(net.minecraft.world.entity.player.PlayerModelPart.CAPE)) return;
       ModelPart cloak = this.model == this.slimModel ? this.slimCloak : this.defaultCloak;

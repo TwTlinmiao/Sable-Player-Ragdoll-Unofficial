@@ -401,6 +401,5 @@ still restore and expire cleanly from saved worlds.
 
 ## License
 
-All rights reserved. Do not redistribute.
-
-See [LICENSE](LICENSE) for the full license text.
+This project is licensed under the Apache License, Version 2.0. See [LICENSE](LICENSE)
+for the full license text. Copyright and attribution details are in [NOTICE](NOTICE).
