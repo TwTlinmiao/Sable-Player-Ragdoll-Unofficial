@@ -80,6 +80,7 @@ public final class RagdollPartBlockEntityRenderer implements BlockEntityRenderer
 
    @Override
    public void render(RagdollPartBlockEntity blockEntity, float partialTick, PoseStack poseStack, MultiBufferSource buffer, int packedLight, int packedOverlay) {
+      packedLight = RagdollLighting.packedLight(blockEntity, packedLight);
       BodyPart bodyPart = blockEntity.bodyPart();
       if (bodyPart == BodyPart.HEAD
             && Minecraft.getInstance().options.getCameraType() == CameraType.FIRST_PERSON

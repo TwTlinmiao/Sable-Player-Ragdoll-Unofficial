@@ -58,6 +58,9 @@ public final class RagdollConfig {
    public static final BooleanValue PART_SELF_COLLISION = BUILDER.translation("sable_player_ragdoll.configuration.part_self_collision")
       .comment("When true, the body parts of a ragdoll collide with each other.")
       .define("partSelfCollision", true);
+   public static final BooleanValue NO_PLAYER_RAGDOLL_COLLISION = BUILDER.translation("sable_player_ragdoll.configuration.no_player_ragdoll_collision")
+      .comment("When true, players do not collide with player or mob ragdoll bodies.")
+      .define("noPlayerRagdollCollision", true);
    public static final BooleanValue GRAB_BREAK_ENABLED = BUILDER.translation("sable_player_ragdoll.configuration.grab_break_enabled")
       .comment("When true, a hand grip slips loose once it is stretched past the break distance under load.")
       .define("grabBreakEnabled", true);
@@ -161,6 +164,7 @@ public final class RagdollConfig {
       RagdollSettings.setMaxFlingSpeed((Double) MAX_FLING_SPEED.get());
       RagdollSettings.setRagdollMaxLaunchSpeed((Double) RAGDOLL_MAX_LAUNCH_SPEED.get());
       RagdollSettings.setPartSelfCollision((Boolean) PART_SELF_COLLISION.get());
+      RagdollSettings.setNoPlayerRagdollCollision((Boolean) NO_PLAYER_RAGDOLL_COLLISION.get());
       RagdollSettings.setGrabBreakEnabled((Boolean) GRAB_BREAK_ENABLED.get());
       RagdollSettings.setGrabBreakDistance((Double) GRAB_BREAK_DISTANCE.get());
       RagdollSettings.setImpactDamageEnabled((Boolean) IMPACT_DAMAGE_ENABLED.get());

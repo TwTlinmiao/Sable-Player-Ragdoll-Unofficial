@@ -32,6 +32,18 @@ public final class RagdollExpireHelper {
       RagdollSeatingHelper.restoreVisibility(livingEntity);
    }
 
+   public static void prepareForExternalRemoval(ServerLevel level, ServerSubLevel subLevel, String reason) {
+      if (subLevel.isRemoved() || RagdollSessionManager.isExpiring(subLevel)) return;
+
+      RagdollSessionManager.markExpiring(subLevel, reason);
+      unseatRider(level, subLevel, true);
+      discardSeatEntities(level, subLevel);
+      RagdollSessionManager.unregister(subLevel);
+      RagdollRegistry.untrack(subLevel.getUniqueId());
+      RagdollDeferredSync.cancel(subLevel.getUniqueId());
+      RagdollAssemblyHelper.consumeLinkedParts(subLevel.getUniqueId());
+   }
+
    public static void expire(SubLevelPhysicsSystem physicsSystem, ServerLevel level, ServerSubLevel subLevel, String reason) {
       if (!subLevel.isRemoved() && !RagdollSessionManager.isExpiring(subLevel)) {
          RagdollSessionManager.markExpiring(subLevel, reason);

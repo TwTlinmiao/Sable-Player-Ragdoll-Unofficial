@@ -8,6 +8,7 @@ public final class RagdollSettings {
    private static double maxFlingSpeed = 128.0;
    private static double ragdollMaxLaunchSpeed = 128.0;
    private static boolean partSelfCollision = true;
+   private static boolean noPlayerRagdollCollision = true;
    private static boolean grabBreakEnabled = true;
    private static double grabBreakDistance = 0.275;
    private static boolean expireAfterDuration = false;
@@ -54,6 +55,9 @@ public final class RagdollSettings {
 
    public static boolean partSelfCollision() { return partSelfCollision; }
    public static void setPartSelfCollision(boolean v) { partSelfCollision = v; }
+
+   public static boolean noPlayerRagdollCollision() { return noPlayerRagdollCollision; }
+   public static void setNoPlayerRagdollCollision(boolean v) { noPlayerRagdollCollision = v; }
 
    public static boolean grabBreakEnabled() { return grabBreakEnabled; }
    public static void setGrabBreakEnabled(boolean v) { grabBreakEnabled = v; }

@@ -21,6 +21,7 @@
   "sable_player_ragdoll.configuration.max_fling_speed": "最大惯性速度",
   "sable_player_ragdoll.configuration.ragdoll_max_launch_speed": "最大抛出速度",
   "sable_player_ragdoll.configuration.part_self_collision": "布娃娃部件之间发生碰撞",
+  "sable_player_ragdoll.configuration.no_player_ragdoll_collision": "玩家与布娃娃无碰撞",
   "sable_player_ragdoll.configuration.grab_break_enabled": "抓握可以松脱",
   "sable_player_ragdoll.configuration.grab_break_distance": "抓握松脱距离",
   "sable_player_ragdoll.configuration.impact_damage": "撞击伤害",

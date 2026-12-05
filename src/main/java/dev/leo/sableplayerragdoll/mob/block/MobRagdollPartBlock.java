@@ -1,6 +1,7 @@
 package dev.leo.sableplayerragdoll.mob.block;
 
 import dev.leo.sableplayerragdoll.RagdollCollisionRules;
+import dev.leo.sableplayerragdoll.config.RagdollSettings;
 import dev.leo.sableplayerragdoll.mob.MobRagdollAssembly;
 import dev.ryanhcode.sable.api.block.BlockSubLevelCollisionShape;
 import dev.leo.sableplayerragdoll.mob.block.entity.MobRagdollPartBlockEntity;
@@ -27,6 +28,7 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.EntityCollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 public final class MobRagdollPartBlock extends Block implements EntityBlock, BlockSubLevelCollisionShape {
@@ -63,7 +65,11 @@ public final class MobRagdollPartBlock extends Block implements EntityBlock, Blo
 
     @Override
     protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        if (RagdollCollisionRules.suppressLocalCollision()) {
+        if (RagdollCollisionRules.suppressLocalCollision()
+                || RagdollCollisionRules.suppressPlayerRagdollCollision()
+                || (RagdollSettings.noPlayerRagdollCollision()
+                && context instanceof EntityCollisionContext entityContext
+                && entityContext.getEntity() instanceof Player)) {
             return Shapes.empty();
         }
         return shape(state);

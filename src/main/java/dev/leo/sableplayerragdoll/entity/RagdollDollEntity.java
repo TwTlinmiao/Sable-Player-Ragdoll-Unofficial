@@ -1,5 +1,6 @@
 package dev.leo.sableplayerragdoll.entity;
 
+import dev.leo.sableplayerragdoll.config.RagdollSettings;
 import com.google.common.collect.ImmutableList;
 import com.mojang.authlib.GameProfile;
 import com.mojang.authlib.properties.Property;
@@ -10,12 +11,14 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.entity.IEntityWithComplexSpawn;
@@ -76,8 +79,10 @@ public final class RagdollDollEntity extends LivingEntity implements IEntityWith
    }
 
    @Override
-   public boolean canCollideWith(net.minecraft.world.entity.Entity entity) {
-      return !(entity instanceof RagdollDollEntity) && super.canCollideWith(entity);
+   public boolean canCollideWith(Entity entity) {
+      return !(entity instanceof RagdollDollEntity)
+         && !(RagdollSettings.noPlayerRagdollCollision() && entity instanceof Player)
+         && super.canCollideWith(entity);
    }
 
    @Override

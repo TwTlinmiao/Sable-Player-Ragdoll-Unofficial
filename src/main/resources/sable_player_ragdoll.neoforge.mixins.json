@@ -9,6 +9,10 @@
     "PlayerRagdollHiddenMixin",
     "PhysicsBlockPropertyHelperMixin",
     "LivingEntityRagdollDamageMixin",
+    "EntityPushMixin",
+    "PlayerRagdollCollisionMoveMixin",
+    "PlayerRagdollCollisionPoseMixin",
+    "SableRemoveRagdollCleanupMixin",
     "ActiveSableCompanionBodyGuardMixin"
   ],
   "client": [

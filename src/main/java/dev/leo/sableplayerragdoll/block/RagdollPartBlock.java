@@ -1,12 +1,14 @@
 package dev.leo.sableplayerragdoll.block;
 
 import dev.leo.sableplayerragdoll.RagdollCollisionRules;
+import dev.leo.sableplayerragdoll.config.RagdollSettings;
 import dev.leo.sableplayerragdoll.block.entity.RagdollPartBlockEntity;
 import dev.leo.sableplayerragdoll.block.entity.RagdollPartBlockEntity.BodyPart;
 import dev.ryanhcode.sable.api.block.BlockSubLevelCollisionShape;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.block.Block;
@@ -17,6 +19,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition.Builder;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.EntityCollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
@@ -55,7 +58,11 @@ public final class RagdollPartBlock extends Block implements EntityBlock, BlockS
 
    @Override
    protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-      if (RagdollCollisionRules.suppressLocalCollision()) {
+      if (RagdollCollisionRules.suppressLocalCollision()
+         || RagdollCollisionRules.suppressPlayerRagdollCollision()
+         || (RagdollSettings.noPlayerRagdollCollision()
+            && context instanceof EntityCollisionContext entityContext
+            && entityContext.getEntity() instanceof Player)) {
          return Shapes.empty();
       }
       return collisionShape(state);

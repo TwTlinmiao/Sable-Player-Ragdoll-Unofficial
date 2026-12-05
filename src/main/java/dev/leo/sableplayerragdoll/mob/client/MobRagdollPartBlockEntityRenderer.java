@@ -2,6 +2,7 @@ package dev.leo.sableplayerragdoll.mob.client;
 
 import dev.leo.sableplayerragdoll.mob.block.MobPartRole;
 import dev.leo.sableplayerragdoll.mob.block.entity.MobRagdollPartBlockEntity;
+import dev.leo.sableplayerragdoll.neoforge.client.RagdollLighting;
 import dev.leo.sableplayerragdoll.mob.client.ModelPartMask.SavedPart;
 import dev.leo.sableplayerragdoll.mob.client.MobRagdollModelParts.NamedModelPart;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -56,6 +57,7 @@ public final class MobRagdollPartBlockEntityRenderer implements BlockEntityRende
             int packedLight,
             int packedOverlay
     ) {
+        packedLight = RagdollLighting.packedLight(blockEntity, packedLight);
         if (!blockEntity.renderAnchor()) {
             return;
         }
