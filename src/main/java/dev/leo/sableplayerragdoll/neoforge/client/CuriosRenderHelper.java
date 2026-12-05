@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import net.minecraft.client.model.PlayerModel;
+import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.world.entity.LivingEntity;
@@ -22,6 +23,8 @@ import top.theillusivec4.curios.api.type.inventory.ICurioStacksHandler;
 
 final class CuriosRenderHelper {
 
+    private static final Set<String> SPLIT_ARM_SLOTS = Set.of("ring", "hands");
+
     private static final Map<String, Set<BodyPart>> SLOT_BODY_PARTS = Map.of(
         "head",     Set.of(BodyPart.HEAD),
         "necklace", Set.of(BodyPart.TORSO),
@@ -31,15 +34,76 @@ final class CuriosRenderHelper {
         "curio",    Set.of(BodyPart.TORSO),
         "ring",     Set.of(BodyPart.LEFT_ARM, BodyPart.RIGHT_ARM),
         "hands",    Set.of(BodyPart.LEFT_ARM, BodyPart.RIGHT_ARM),
-        "feet",     Set.of(BodyPart.RIGHT_LEG)
+        "feet",     Set.of(BodyPart.LEFT_LEG, BodyPart.RIGHT_LEG)
     );
 
     private CuriosRenderHelper() {}
 
-    private static boolean slotBelongsToPart(String slotId, BodyPart bodyPart) {
+    private static boolean slotBelongsToPart(String slotId, int index, BodyPart bodyPart) {
+        if (SPLIT_ARM_SLOTS.contains(slotId)) {
+            if (bodyPart == BodyPart.LEFT_ARM || bodyPart == BodyPart.RIGHT_ARM) {
+                BodyPart expected = (index % 2 == 0) ? BodyPart.RIGHT_ARM : BodyPart.LEFT_ARM;
+                return bodyPart == expected;
+            }
+            return false;
+        }
+
         Set<BodyPart> parts = SLOT_BODY_PARTS.get(slotId);
         // Unknown slots default to TORSO so they at least appear somewhere.
         return parts == null ? bodyPart == BodyPart.TORSO : parts.contains(bodyPart);
+    }
+
+    private static ModelPart oppositeLimb(BodyPart bodyPart, PlayerModel<?> model) {
+        return switch (bodyPart) {
+            case LEFT_LEG -> model.rightLeg;
+            case RIGHT_LEG -> model.leftLeg;
+            case LEFT_ARM -> model.rightArm;
+            case RIGHT_ARM -> model.leftArm;
+            default -> null;
+        };
+    }
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static void renderStack(
+        ItemStack stack,
+        SlotContext slotContext,
+        BodyPart bodyPart,
+        RenderLayerParent<RagdollDollEntity, PlayerModel<RagdollDollEntity>> parent,
+        PoseStack poseStack,
+        MultiBufferSource buffer,
+        int packedLight,
+        float partialTick
+    ) {
+        ModelPart oppositeLimb = oppositeLimb(bodyPart, parent.getModel());
+        float originalY = 0.0f;
+        if (oppositeLimb != null) {
+            originalY = oppositeLimb.y;
+            oppositeLimb.y += 10000.0f;
+        }
+
+        try {
+            CuriosRendererRegistry.getRenderer(stack.getItem()).ifPresent(renderer -> {
+                try {
+                    ICurioRenderer raw = renderer;
+                    raw.render(
+                        stack,
+                        slotContext,
+                        poseStack,
+                        parent,
+                        buffer,
+                        packedLight,
+                        partialTick,
+                        0.0f, 0.0f, 0.0f, 0.0f, 0.0f
+                    );
+                } catch (Exception e) {
+                    // Swallow rendering errors for individual curio items.
+                }
+            });
+        } finally {
+            if (oppositeLimb != null) {
+                oppositeLimb.y = originalY;
+            }
+        }
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})
@@ -54,35 +118,18 @@ final class CuriosRenderHelper {
         float partialTick
     ) {
         for (String slotId : storedSlotIds(blockEntity)) {
-            if (!slotBelongsToPart(slotId, bodyPart)) continue;
-
             List<ItemStack> stacks = blockEntity.getCurioItems().getOrDefault(slotId, List.of());
             List<ItemStack> cosmetics = blockEntity.getCurioCosmeticItems().getOrDefault(slotId, List.of());
             int slots = Math.max(stacks.size(), cosmetics.size());
             for (int i = 0; i < slots; i++) {
+                if (!slotBelongsToPart(slotId, i, bodyPart)) continue;
                 if (!storedShouldRender(blockEntity, slotId, i)) continue;
                 ItemStack stack = storedEffectiveStack(cosmetics, i, storedStack(stacks, i));
                 if (stack.isEmpty()) continue;
 
                 SlotContext slotContext = new SlotContext(slotId, entity, i, false, true);
 
-                CuriosRendererRegistry.getRenderer(stack.getItem()).ifPresent(renderer -> {
-                    try {
-                        ICurioRenderer raw = renderer;
-                        raw.render(
-                            stack,
-                            slotContext,
-                            poseStack,
-                            parent,
-                            buffer,
-                            packedLight,
-                            partialTick,
-                            0.0f, 0.0f, 0.0f, 0.0f, 0.0f
-                        );
-                    } catch (Exception e) {
-                        // Swallow rendering errors for individual curio items.
-                    }
-                });
+                renderStack(stack, slotContext, bodyPart, parent, poseStack, buffer, packedLight, partialTick);
             }
         }
     }
@@ -126,14 +173,13 @@ final class CuriosRenderHelper {
 
         for (Map.Entry<String, ICurioStacksHandler> entry : handler.getCurios().entrySet()) {
             String slotId = entry.getKey();
-            if (!slotBelongsToPart(slotId, bodyPart)) continue;
-
             ICurioStacksHandler stacksHandler = entry.getValue();
             var stacks = stacksHandler.getStacks();
             var cosmetics = stacksHandler.getCosmeticStacks();
             var renders = stacksHandler.getRenders();
 
             for (int i = 0; i < stacks.getSlots(); i++) {
+                if (!slotBelongsToPart(slotId, i, bodyPart)) continue;
                 if (!renders.get(i)) continue; // rendering disabled for this slot index
 
                 ItemStack cosmetic = i < cosmetics.getSlots() ? cosmetics.getStackInSlot(i) : ItemStack.EMPTY;
@@ -142,24 +188,7 @@ final class CuriosRenderHelper {
 
                 SlotContext slotContext = new SlotContext(slotId, entity, i, false, true);
 
-                CuriosRendererRegistry.getRenderer(stack.getItem()).ifPresent(renderer -> {
-                    try {
-                        @SuppressWarnings({"unchecked", "rawtypes"})
-                        ICurioRenderer raw = renderer;
-                        raw.render(
-                            stack,
-                            slotContext,
-                            poseStack,
-                            parent,
-                            buffer,
-                            packedLight,
-                            partialTick,
-                            0.0f, 0.0f, 0.0f, 0.0f, 0.0f
-                        );
-                    } catch (Exception e) {
-                        // Swallow rendering errors for individual curio items to avoid crashing.
-                    }
-                });
+                renderStack(stack, slotContext, bodyPart, parent, poseStack, buffer, packedLight, partialTick);
             }
         }
     }

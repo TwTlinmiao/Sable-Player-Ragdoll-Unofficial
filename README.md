@@ -1,6 +1,6 @@
-# Sable Ragdolls
+# Sable:Player Ragdoll - Unofficial
 
-Sable Ragdolls is a NeoForge mod that adds player and mob ragdolls powered by
+Sable:Player Ragdoll - Unofficial is a NeoForge mod that adds player and mob ragdolls powered by
 Sable's physics system. It can ragdoll players, seat the real player onto the
 simulated body, spawn playerless dummy ragdolls, and expose a small public API
 for addon mods.
